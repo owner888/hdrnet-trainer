@@ -29,6 +29,8 @@ check($h->byText('MPS · Apple Silicon GPU (MPS)') !== null, 'device summary vis
 $h->clickText('Fast (15)');
 $h->frame();
 same(15, $state->epochs, 'Fast preset sets 15 epochs');
+same('0.002', $state->lrChoice, 'Fast preset sets 2e-3 learning rate');
+check($h->byText('2e-3') !== null, 'Learning Rate picker shows 2e-3 for Fast preset');
 
 $h->clickText('Quality (80)');
 $h->frame();

@@ -111,6 +111,7 @@ $workspaceTab = fn() => Form()(
             Text('5e-4')->tag('0.0005'),
             Text('1e-3')->tag('0.001'),
             Text('1.5e-3 (Default)')->tag('0.0015'),
+            Text('2e-3')->tag('0.002'),
             Text('3e-3')->tag('0.003'),
         )->disabled($this->isTraining),
         NumberField('Validate Every (epochs)', value: $this->valEvery, in: [1, 20], step: 1)->disabled($this->isTraining),
