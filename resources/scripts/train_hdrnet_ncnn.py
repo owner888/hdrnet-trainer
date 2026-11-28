@@ -708,8 +708,9 @@ def main():
     ncnn_param, ncnn_bin = export_ncnn(
         model, args.out, exporter=args.exporter, pnnx_bin=args.pnnx, stem=args.model_name
     )
-    hdrnet_path = os.path.join(args.out, f"{args.model_name}.hdrnet")
-    shutil.copy2(ncnn_bin, hdrnet_path)
+    single_bin_path = os.path.join(args.out, f"{args.model_name}.bin")
+    if os.path.abspath(single_bin_path) != os.path.abspath(ncnn_bin):
+        shutil.copy2(ncnn_bin, single_bin_path)
 
     if args.save_previews:
         save_validation_previews(model, val_ds, args.out)
@@ -717,9 +718,8 @@ def main():
     emit_event(
         "exported",
         param_path=ncnn_param,
-        bin_path=ncnn_bin,
-        hdrnet_path=hdrnet_path,
-        bin_bytes=os.path.getsize(ncnn_bin),
+        bin_path=single_bin_path,
+        bin_bytes=os.path.getsize(single_bin_path),
     )
 
     if args.install_assets:

@@ -75,7 +75,7 @@ $workspaceTab = fn() => Form()(
             in_array($this->envStatus, ['NeedsSetup', 'Error'], true) && !$this->isInstalling
                 ? Button('Set Up Engine…', action: function (): void { $this->tab = 'env'; })
                 : null,
-            $this->exportedHdrnet !== ''
+            $this->exportedBin !== ''
                 ? Button('Reveal Model', action: fn() => $this->openOutputFolder())
                 : null,
         ),
@@ -88,7 +88,7 @@ $workspaceTab = fn() => Form()(
             : null,
     ),
 
-    Section(header: 'Dataset & Output', footer: 'Exports 19-layer .ncnn.param, 965 KB FP16 .ncnn.bin, and single-file .hdrnet for GCamAGC.')(
+    Section(header: 'Dataset & Output', footer: 'Exports a single 965 KB FP16 .bin HDRNet model for GCamAGC (plus .ncnn.param).')(
         $folderRow('Training Photos', $this->trainDir, 'Not selected', $this->trainCount, fn() => $this->pickTrainDir()),
         $folderRow('Validation Photos', $this->valDir, 'Not selected', $this->valCount, fn() => $this->pickValDir()),
         $folderRow('Output Folder', $this->outputDir, 'Default output folder', null, fn() => $this->pickOutputDir()),
@@ -119,7 +119,7 @@ $workspaceTab = fn() => Form()(
         Toggle('Save Validation Previews', isOn: $this->savePreviews)->toggleStyle(ToggleStyle::switch)->disabled($this->isTraining),
     ),
 
-    ($this->isTraining || $this->lossHistory !== [] || $this->exportedHdrnet !== '')
+    ($this->isTraining || $this->lossHistory !== [] || $this->exportedBin !== '')
         ? Section(header: 'Metrics')(
             LabeledContent('Epoch', "{$this->currentEpoch} / {$this->epochs}"),
             LabeledContent('Latest Loss', $this->lastLoss > 0 ? sprintf('%.4f', $this->lastLoss) : '—'),
@@ -137,9 +137,9 @@ $workspaceTab = fn() => Form()(
                 sprintf('Neutral Gray (%.1fx)', $g['hdr_ratio']),
                 sprintf('mean %.3f · cast %.4f', $g['mean_out'], $g['chroma_cast']),
             ), $this->grayChecks),
-            $this->exportedHdrnet !== ''
+            $this->exportedBin !== ''
                 ? HStack(spacing: 10)(
-                    Button('Copy .hdrnet Path', action: fn() => $this->copyHdrnetPath()),
+                    Button('Copy .bin Path', action: fn() => $this->copyBinPath()),
                     Button('Open Output Folder', action: fn() => $this->openOutputFolder())->buttonStyle(ButtonStyle::borderedProminent),
                 )
                 : null,
@@ -174,7 +174,7 @@ $previewsTab = fn() => ($this->previews === []
     ))
     ->navigationTitle('Previews')
     ->toolbar(
-        $this->exportedHdrnet !== ''
+        $this->exportedBin !== ''
             ? Button('Open Output Folder', action: fn() => $this->openOutputFolder())
             : null,
     );

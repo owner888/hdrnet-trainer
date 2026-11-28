@@ -42,7 +42,7 @@ $state->handleProcessLine('@@JSON {"event":"dataset","train_count":420,"val_coun
 $state->handleProcessLine('@@JSON {"event":"epoch","epoch":1,"epochs":80,"train_loss":0.1425,"val_psnr":null,"val_mae":null,"best_psnr":0.0,"elapsed_sec":2.5,"eta_sec":197.5}');
 $state->handleProcessLine('@@JSON {"event":"epoch","epoch":5,"epochs":80,"train_loss":0.0712,"val_psnr":29.45,"val_mae":0.021,"best_psnr":29.45,"elapsed_sec":12.0,"eta_sec":180.0}');
 $state->handleProcessLine('@@JSON {"event":"gray_check","hdr_ratio":1.0,"mean_out":0.501,"chroma_cast":0.0021}');
-$state->handleProcessLine('@@JSON {"event":"exported","param_path":"/tmp/m.ncnn.param","bin_path":"/tmp/m.ncnn.bin","hdrnet_path":"/tmp/m.hdrnet","bin_bytes":965840}');
+$state->handleProcessLine('@@JSON {"event":"exported","param_path":"/tmp/m.ncnn.param","bin_path":"/tmp/m.bin","bin_bytes":965840}');
 $state->isTraining = false;
 $h->frame();
 

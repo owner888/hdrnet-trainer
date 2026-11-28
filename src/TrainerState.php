@@ -44,7 +44,7 @@ final class TrainerState
     // Live training metrics
     public bool $isTraining = false;
     public bool $isInstalling = false;
-    public string $statusText = 'Ready to train a GCamAGC neural bilateral grid (.hdrnet).';
+    public string $statusText = 'Ready to train a GCamAGC HDRNet model (.bin).';
     public int $currentEpoch = 0;
     public float $progress = 0.0;
     public float $lastLoss = 0.0;
@@ -63,7 +63,6 @@ final class TrainerState
     // Outputs & preview images
     public string $exportedParam = '';
     public string $exportedBin = '';
-    public string $exportedHdrnet = '';
     public int $exportedBytes = 0;
 
     /** @var list<array{id: string, index: int, comparePath: string, image: ?UIImage}> */
@@ -449,7 +448,6 @@ final class TrainerState
         $this->previews = [];
         $this->exportedParam = '';
         $this->exportedBin = '';
-        $this->exportedHdrnet = '';
         $this->exportedBytes = 0;
         $this->notice = '';
         $this->statusText = 'Loading dataset and initializing neural bilateral grid...';
@@ -496,12 +494,12 @@ final class TrainerState
                     } else {
                         $this->progress = 1.0;
                         $this->statusText = sprintf(
-                            'Completed! Best PSNR %.2f dB · Exported %s.hdrnet (%.1f KB)',
+                            'Completed! Best PSNR %.2f dB · Exported %s.bin (%.1f KB)',
                             $this->bestPsnr,
                             $this->modelName,
                             $this->exportedBytes / 1024.0,
                         );
-                        $this->notice = 'Training finished and .hdrnet model exported.';
+                        $this->notice = 'Training finished and .bin model exported.';
                         $this->appendLog('=== Training finished successfully ===', false);
                     }
                 },
@@ -617,7 +615,6 @@ final class TrainerState
             case 'exported':
                 $this->exportedParam = (string)($ev['param_path'] ?? '');
                 $this->exportedBin = (string)($ev['bin_path'] ?? '');
-                $this->exportedHdrnet = (string)($ev['hdrnet_path'] ?? '');
                 $this->exportedBytes = (int)($ev['bin_bytes'] ?? 0);
                 break;
 
@@ -634,20 +631,20 @@ final class TrainerState
         if (!App::running()) {
             return;
         }
-        if ($this->exportedHdrnet !== '' && is_file($this->exportedHdrnet)) {
-            Shell::showItemInFolder($this->exportedHdrnet);
+        if ($this->exportedBin !== '' && is_file($this->exportedBin)) {
+            Shell::showItemInFolder($this->exportedBin);
         } elseif ($this->outputDir !== '' && is_dir($this->outputDir)) {
             Shell::openPath($this->outputDir);
         }
     }
 
-    public function copyHdrnetPath(): void
+    public function copyBinPath(): void
     {
-        if ($this->exportedHdrnet === '' || !App::running()) {
+        if ($this->exportedBin === '' || !App::running()) {
             return;
         }
-        Clipboard::writeText($this->exportedHdrnet);
-        $this->notice = 'Copied .hdrnet path to clipboard.';
+        Clipboard::writeText($this->exportedBin);
+        $this->notice = 'Copied .bin path to clipboard.';
     }
 
     public function copyLogs(): void
