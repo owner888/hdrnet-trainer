@@ -100,7 +100,7 @@ $workspaceTab = fn() => Form()(
             Text('Balanced (45)')->tag('balanced'),
             Text('Quality (80)')->tag('quality'),
         )->pickerStyle(PickerStyle::segmented)->disabled($this->isTraining),
-        Stepper("Epochs: {$this->epochs}", value: $this->epochs, in: [5, 200], step: 5)->disabled($this->isTraining),
+        NumberField('Epochs', value: $this->epochs, in: [5, 200], step: 5)->disabled($this->isTraining),
         Picker('Batch Size', selection: $this->batchSize)(
             Text('8')->tag(8),
             Text('16')->tag(16),
@@ -113,7 +113,7 @@ $workspaceTab = fn() => Form()(
             Text('1.5e-3 (Default)')->tag('0.0015'),
             Text('3e-3')->tag('0.003'),
         )->disabled($this->isTraining),
-        Stepper("Validate Every: {$this->valEvery} epochs", value: $this->valEvery, in: [1, 20], step: 1)->disabled($this->isTraining),
+        NumberField('Validate Every (epochs)', value: $this->valEvery, in: [1, 20], step: 1)->disabled($this->isTraining),
         Toggle('Save Validation Previews', isOn: $this->savePreviews)->toggleStyle(ToggleStyle::switch)->disabled($this->isTraining),
     ),
 
