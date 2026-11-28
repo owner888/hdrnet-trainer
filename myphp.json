@@ -5,7 +5,7 @@
   "version": "0.1.0",
   "entry": "app.php",
   "out": "build",
-  "myphp": "1.206.2",
+  "myphp": "1.207.0",
   "exclude": ["scripts", "tests", ".agents"],
   "macos": {
     "minimumSystemVersion": "13.0",
