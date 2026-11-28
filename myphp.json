@@ -1,0 +1,19 @@
+{
+  "name": "HDRnet Trainer",
+  "displayName": "HDRnet Trainer",
+  "identifier": "com.agc.hdrnettrainer",
+  "version": "0.1.0",
+  "entry": "app.php",
+  "out": "build",
+  "myphp": "1.206.2",
+  "exclude": ["scripts", "tests", ".agents"],
+  "macos": {
+    "minimumSystemVersion": "13.0",
+    "dmgTitle": "HDRnet Trainer Installer"
+  },
+  "windows": {
+    "displayName": "HDRnet Trainer",
+    "installDirName": "HDRnet Trainer",
+    "publisher": "GCamAGC"
+  }
+}

@@ -1,0 +1,9 @@
+/build/
+/dist/
+/.myphp/
+/vendor/
+/resources/darwin-*/bin/uv
+/resources/windows-*/bin/uv.exe
+.DS_Store
+__pycache__/
+*.pyc
