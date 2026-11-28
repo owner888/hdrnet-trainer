@@ -11,6 +11,7 @@ $statusColor = fn(): Color => match ($this->envStatus) {
 
 $statusSummary = fn(): string => match ($this->envStatus) {
     'Ready' => strtoupper($this->deviceType) . ' · ' . $this->deviceName,
+    'Installing' => 'Setting up the training engine',
     default => $this->deviceName,
 };
 
@@ -214,14 +215,14 @@ $envTab = fn() => Form()(
                 : 'No NVIDIA GPU detected: installs standard CPU PyTorch in your Application Support folder.')
             : 'Installs isolated Python 3.12 + PyTorch (Apple Silicon MPS) in your Application Support folder.',
     )(
-        $this->isInstalling
-            ? ProgressView('Installing Python 3.12 & PyTorch via uv…')
-            : null,
+        ($this->isInstalling || $this->envStatus === 'Checking')
+            ? ProgressView($this->engineMessage ?: 'Checking training engine…')
+            : ($this->engineMessage !== '' ? Text(verbatim: $this->engineMessage)->foregroundStyle(Color::secondary) : null),
         $this->isInstalling
             ? Button('Cancel Installation', action: fn() => $this->stopActiveTask(), role: ButtonRole::destructive)
             : Button('Initialize / Repair Engine', action: fn() => $this->installRuntime())
                 ->buttonStyle(ButtonStyle::borderedProminent)
-                ->disabled($this->isTraining || $this->uvPath === ''),
+                ->disabled($this->isTraining || $this->envStatus === 'Checking' || $this->uvPath === ''),
     ),
 
     Section(header: 'Custom Python', footer: 'Optional path to an existing venv or conda python with torch, numpy, and pillow.')(
@@ -229,12 +230,12 @@ $envTab = fn() => Form()(
         Button('Apply & Re-probe', action: function (): void {
             $this->saveConfig();
             $this->probeEnvironment();
-        })->disabled($this->isTraining || $this->isInstalling),
+        })->disabled($this->isTraining || $this->isInstalling || $this->envStatus === 'Checking'),
     ),
 )
     ->navigationTitle('Environment')
     ->toolbar(
-        Button('Re-probe', action: fn() => $this->probeEnvironment())->disabled($this->isInstalling || $this->isTraining),
+        Button('Re-probe', action: fn() => $this->probeEnvironment())->disabled($this->isInstalling || $this->isTraining || $this->envStatus === 'Checking'),
     );
 
 return fn() => TabView(selection: $this->tab)(

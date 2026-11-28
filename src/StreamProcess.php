@@ -71,7 +71,8 @@ final class StreamProcess
         fclose($this->pipes[0]);
         stream_set_blocking($this->pipes[1], false);
         stream_set_blocking($this->pipes[2], false);
-        $this->poll();
+        // Let the caller store this handle before a fast command can invoke onExit.
+        App::after(self::POLL_INTERVAL, $this->poll(...));
     }
 
     public function running(): bool

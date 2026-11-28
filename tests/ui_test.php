@@ -71,4 +71,22 @@ $h->frame();
 same('env', $state->tab, 'switched to Environment tab');
 check($h->byText('Initialize / Repair Engine') !== null, 'environment bootstrap action visible');
 
+$state->isInstalling = true;
+$state->envStatus = 'Installing';
+foreach (['Preparing Python 3.12…', 'Installing dependencies…'] as $stage) {
+    $state->engineMessage = $stage;
+    $h->frame(2);
+    check($h->byText($stage) !== null, "Environment shows $stage");
+    check($h->byText('Cancel Installation') !== null, 'Installation can be cancelled');
+}
+$state->isInstalling = false;
+$state->envStatus = 'Checking';
+$state->engineMessage = 'Checking training engine…';
+$h->frame(2);
+check($h->byText('Checking training engine…') !== null, 'Environment shows verification after installation');
+$state->envStatus = 'Ready';
+$state->engineMessage = 'Training engine is ready.';
+$h->frame(2);
+check($h->byText('Training engine is ready.') !== null, 'Environment shows completion after verification');
+
 exit(empty($GLOBALS['failures']) ? 0 : 1);

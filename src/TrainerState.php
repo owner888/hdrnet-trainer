@@ -39,6 +39,7 @@ final class TrainerState
     public string $pythonVersion = '-';
     public string $torchVersion = '-';
     public bool $nvidiaDetected = false;
+    public string $engineMessage = '';
 
     // Live training metrics
     public bool $isTraining = false;
@@ -173,6 +174,7 @@ final class TrainerState
     public function probeEnvironment(): void
     {
         $this->refreshLocalEnvInfo();
+        $this->engineMessage = '';
         if ($this->resolvedPython === '') {
             $this->envStatus = 'NeedsSetup';
             $this->deviceType = 'unknown';
@@ -192,6 +194,7 @@ final class TrainerState
         }
 
         $this->envStatus = 'Checking';
+        $this->engineMessage = 'Checking training engine…';
         $this->deviceName = 'Probing PyTorch backend...';
         $probeLines = [];
         $missingPackage = null;
@@ -214,6 +217,7 @@ final class TrainerState
                             $json = json_decode($ln, true);
                             if (is_array($json) && ($json['event'] ?? '') === 'probe') {
                                 $this->envStatus = 'Ready';
+                                $this->engineMessage = 'Training engine is ready.';
                                 $this->pythonVersion = (string)($json['python'] ?? '-');
                                 $this->torchVersion = (string)($json['torch'] ?? '-');
                                 $this->deviceType = (string)($json['device'] ?? 'cpu');
@@ -225,6 +229,9 @@ final class TrainerState
                         }
                     }
                     $this->envStatus = $missingPackage !== null ? 'NeedsSetup' : 'Error';
+                    $this->engineMessage = $missingPackage !== null
+                        ? "$missingPackage could not be imported. Choose Initialize / Repair Engine."
+                        : 'Could not check the training engine. See Console for details.';
                     $this->deviceType = 'unknown';
                     $this->deviceName = $missingPackage !== null ? "$missingPackage is missing from the selected Python" : 'Could not check the training engine';
                     $this->pythonVersion = '-';
@@ -238,6 +245,7 @@ final class TrainerState
         } catch (Throwable $e) {
             $this->envStatus = 'Error';
             $this->deviceName = $e->getMessage();
+            $this->engineMessage = 'Could not check the training engine. See Console for details.';
             $this->appendLog('Probe failed: ' . $e->getMessage(), true);
         }
     }
@@ -251,6 +259,7 @@ final class TrainerState
         if ($this->uvPath === '') {
             $this->envStatus = 'Error';
             $this->notice = 'uv binary not found. Run scripts/fetch-uv.sh or install uv.';
+            $this->engineMessage = 'Setup is unavailable because uv was not found.';
             $this->appendLog('Cannot initialize runtime: `uv` binary was not found in app resources or PATH.', true);
             return;
         }
@@ -263,7 +272,7 @@ final class TrainerState
         $this->isInstalling = true;
         $this->envStatus = 'Installing';
         $this->statusText = 'Installing isolated Python 3.12 + PyTorch runtime via uv...';
-        $this->notice = 'Downloading PyTorch runtime (first run only)...';
+        $this->notice = '';
         $this->installQueue = PythonEnvManager::buildInstallSteps($this->uvPath, $this->nvidiaDetected);
         $this->appendLog('=== Initializing managed Python runtime in ' . PythonEnvManager::managedVenvDir() . ' ===', false);
         $this->runNextInstallStep();
@@ -275,13 +284,13 @@ final class TrainerState
             $this->isInstalling = false;
             $this->customPython = '';
             $this->saveConfig();
-            $this->notice = 'Python + PyTorch runtime installed successfully.';
-            $this->appendLog('=== Runtime installation complete ===', false);
+            $this->appendLog('=== Packages installed. Checking the training engine. ===', false);
             $this->probeEnvironment();
             return;
         }
 
         $cmd = array_shift($this->installQueue);
+        $this->engineMessage = $cmd[1] === 'venv' ? 'Preparing Python 3.12…' : 'Installing dependencies…';
         $this->appendLog('$ ' . implode(' ', $cmd), false);
         try {
             $this->activeProc = StreamProcess::start(
@@ -296,6 +305,7 @@ final class TrainerState
                         $this->installQueue = [];
                         $this->envStatus = 'NeedsSetup';
                         $this->statusText = 'Runtime installation cancelled.';
+                        $this->engineMessage = $this->statusText;
                         return;
                     }
                     if ($code !== 0) {
@@ -304,6 +314,7 @@ final class TrainerState
                         $this->envStatus = 'Error';
                         $this->statusText = "Runtime installation failed (exit code {$code}). See Console.";
                         $this->notice = 'Installation failed. Check the Console tab for details.';
+                        $this->engineMessage = $this->notice;
                         return;
                     }
                     $this->runNextInstallStep();
@@ -314,6 +325,7 @@ final class TrainerState
             $this->isInstalling = false;
             $this->installQueue = [];
             $this->envStatus = 'Error';
+            $this->engineMessage = 'Could not start installation. See Console for details.';
             $this->appendLog('Install error: ' . $e->getMessage(), true);
         }
     }
