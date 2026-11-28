@@ -39,64 +39,25 @@ $presetBinding = new Binding(
     set: fn(string $p) => $this->applyPreset($p),
 );
 
-$lossChart = function () {
-    $vals = array_column($this->lossHistory, 'loss');
-    $maxY = $vals !== [] ? max(0.05, max($vals) * 1.15) : 0.2;
-    $single = count($this->lossHistory) === 1;
-    return VStack(alignment: HorizontalAlignment::leading, spacing: 6)(
-        Text('Training Loss')->font(Font::caption)->foregroundStyle(Color::secondary),
-        Chart()(array_map(fn(array $pt) => $single
-            ? [PointMark(
-                x: PlottableValue::value('Epoch', $pt['epoch']),
-                y: PlottableValue::value('Loss', $pt['loss']),
-            )->foregroundStyle(Color::accentColor)->symbolSize(64)]
-            : [
-                AreaMark(
-                    x: PlottableValue::value('Epoch', $pt['epoch']),
-                    y: PlottableValue::value('Loss', $pt['loss']),
-                    stacking: MarkStackingMethod::unstacked,
-                )->foregroundStyle(Color::accentColor->opacity(0.14))->interpolationMethod(InterpolationMethod::monotone),
-                LineMark(
-                    x: PlottableValue::value('Epoch', $pt['epoch']),
-                    y: PlottableValue::value('Loss', $pt['loss']),
-                )->foregroundStyle(Color::accentColor)->interpolationMethod(InterpolationMethod::monotone),
-            ], $this->lossHistory))
-            ->chartXScale(domain: [1, max(2, $this->epochs)])
-            ->chartYScale(domain: [0.0, $maxY])
-            ->chartYAxis(new AxisMarks(format: fn(float $v) => sprintf('%.3f', $v)))
-            ->frame(height: 150),
-    )->frame(maxWidth: INF, alignment: Alignment::leading);
-};
+$lossChart = fn() => VStack(alignment: HorizontalAlignment::leading, spacing: 6)(
+    Text('Training Loss')->font(Font::caption)->foregroundStyle(Color::secondary),
+    Chart($this->lossHistory)(fn(array $pt) => [
+        AreaMark(x: PlottableValue::value('Epoch', $pt['epoch']), y: PlottableValue::value('Loss', $pt['loss']), stacking: MarkStackingMethod::unstacked)
+            ->foregroundStyle(Color::accentColor->opacity(0.14))->interpolationMethod(InterpolationMethod::monotone),
+        LineMark(x: PlottableValue::value('Epoch', $pt['epoch']), y: PlottableValue::value('Loss', $pt['loss']))
+            ->foregroundStyle(Color::accentColor)->interpolationMethod(InterpolationMethod::monotone),
+    ])->chartYAxis(new AxisMarks(format: fn(float $v) => sprintf('%.3f', $v)))->frame(height: 150),
+)->frame(maxWidth: INF, alignment: Alignment::leading);
 
-$psnrChart = function () {
-    $vals = array_column($this->psnrHistory, 'psnr');
-    $minY = $vals !== [] ? max(0.0, floor(min($vals) - 2.0)) : 20.0;
-    $maxY = $vals !== [] ? max($minY + 4.0, ceil(max($vals) + 2.0)) : 35.0;
-    $single = count($this->psnrHistory) === 1;
-    return VStack(alignment: HorizontalAlignment::leading, spacing: 6)(
-        Text('Validation PSNR (dB)')->font(Font::caption)->foregroundStyle(Color::secondary),
-        Chart()(array_map(fn(array $pt) => $single
-            ? [PointMark(
-                x: PlottableValue::value('Epoch', $pt['epoch']),
-                y: PlottableValue::value('PSNR', $pt['psnr']),
-            )->foregroundStyle(Color::green)->symbolSize(64)]
-            : [
-                AreaMark(
-                    x: PlottableValue::value('Epoch', $pt['epoch']),
-                    y: PlottableValue::value('PSNR', $pt['psnr']),
-                    stacking: MarkStackingMethod::unstacked,
-                )->foregroundStyle(Color::green->opacity(0.14))->interpolationMethod(InterpolationMethod::monotone),
-                LineMark(
-                    x: PlottableValue::value('Epoch', $pt['epoch']),
-                    y: PlottableValue::value('PSNR', $pt['psnr']),
-                )->foregroundStyle(Color::green)->interpolationMethod(InterpolationMethod::monotone),
-            ], $this->psnrHistory))
-            ->chartXScale(domain: [1, max(2, $this->epochs)])
-            ->chartYScale(domain: [$minY, $maxY])
-            ->chartYAxis(new AxisMarks(format: fn(float $v) => sprintf('%.1f', $v)))
-            ->frame(height: 150),
-    )->frame(maxWidth: INF, alignment: Alignment::leading);
-};
+$psnrChart = fn() => VStack(alignment: HorizontalAlignment::leading, spacing: 6)(
+    Text('Validation PSNR (dB)')->font(Font::caption)->foregroundStyle(Color::secondary),
+    Chart($this->psnrHistory)(fn(array $pt) => [
+        AreaMark(x: PlottableValue::value('Epoch', $pt['epoch']), y: PlottableValue::value('PSNR', $pt['psnr']), stacking: MarkStackingMethod::unstacked)
+            ->foregroundStyle(Color::green->opacity(0.14))->interpolationMethod(InterpolationMethod::monotone),
+        LineMark(x: PlottableValue::value('Epoch', $pt['epoch']), y: PlottableValue::value('PSNR', $pt['psnr']))
+            ->foregroundStyle(Color::green)->interpolationMethod(InterpolationMethod::monotone),
+    ])->chartYAxis(new AxisMarks(format: fn(float $v) => sprintf('%.1f', $v)))->frame(height: 150),
+)->frame(maxWidth: INF, alignment: Alignment::leading);
 
 $workspaceTab = fn() => Form()(
     // Compact engine & live status banner
@@ -130,23 +91,15 @@ $workspaceTab = fn() => Form()(
         $folderRow('Training Photos', $this->trainDir, 'Not selected', $this->trainCount, fn() => $this->pickTrainDir()),
         $folderRow('Validation Photos', $this->valDir, 'Not selected', $this->valCount, fn() => $this->pickValDir()),
         $folderRow('Output Folder', $this->outputDir, 'Default output folder', null, fn() => $this->pickOutputDir()),
-        HStack(spacing: 10)(
-            Text('Model Name'),
-            Spacer(),
-            TextField('hdrnet_bilateral', text: $this->modelName)->frame(width: 220)->disabled($this->isTraining),
-        ),
+        TextField('Model Name', text: $this->modelName, prompt: 'hdrnet_bilateral')->disabled($this->isTraining),
     ),
 
     Section(header: 'Training Parameters')(
-        HStack(spacing: 10)(
-            Text('Preset'),
-            Spacer(),
-            Picker('Preset', selection: $presetBinding)(
-                Text('Fast (15)')->tag('fast'),
-                Text('Balanced (45)')->tag('balanced'),
-                Text('Quality (80)')->tag('quality'),
-            )->pickerStyle(PickerStyle::segmented)->labelsHidden()->disabled($this->isTraining),
-        ),
+        Picker('Preset', selection: $presetBinding)(
+            Text('Fast (15)')->tag('fast'),
+            Text('Balanced (45)')->tag('balanced'),
+            Text('Quality (80)')->tag('quality'),
+        )->pickerStyle(PickerStyle::segmented)->disabled($this->isTraining),
         Stepper("Epochs: {$this->epochs}", value: $this->epochs, in: [5, 200], step: 5)->disabled($this->isTraining),
         Picker('Batch Size', selection: $this->batchSize)(
             Text('8')->tag(8),
@@ -271,11 +224,7 @@ $envTab = fn() => Form()(
     ),
 
     Section(header: 'Custom Python', footer: 'Optional path to an existing venv or conda python with torch, numpy, and pillow.')(
-        HStack(spacing: 10)(
-            Text('Executable'),
-            Spacer(),
-            TextField('/path/to/python3', text: $this->customPython)->frame(width: 280),
-        ),
+        TextField('Executable', text: $this->customPython, prompt: '/path/to/python3'),
         Button('Apply & Re-probe', action: function (): void {
             $this->saveConfig();
             $this->probeEnvironment();
