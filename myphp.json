@@ -1,6 +1,11 @@
 {
   "name": "HDRnet Trainer",
   "displayName": "HDRnet Trainer",
+  "description": "Native macOS & Windows desktop trainer and FP16 NCNN exporter for GCamAGC HDRNet models (.bin), built with MyPHP.",
+  "showcase": {
+    "category": "desktop",
+    "tag": "AI & Photography"
+  },
   "identifier": "com.agc.hdrnettrainer",
   "version": "0.1.0",
   "entry": "app.php",
