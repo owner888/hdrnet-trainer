@@ -18,7 +18,11 @@ App::whenReady(function () use ($state): void {
         title: 'HDRnet Trainer',
         width: $w,
         height: $h,
+        minWidth: 680,
+        minHeight: 500,
+        vibrancy: 'sidebar',
         stateKey: 'main',
+        titleBarStyle: 'hiddenInset',
         content: Content::file(__DIR__ . '/view.php', $state),
     ));
     App::after(0.15, fn() => $state->probeEnvironment());
