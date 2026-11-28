@@ -18,14 +18,14 @@ $state->deviceName = 'Apple Silicon GPU (MPS)';
 $state->pythonVersion = '3.12.9';
 $state->torchVersion = '2.6.0';
 
-$h = new Headless(Content::file(__DIR__ . '/../view.php', $state)->view, 1120, 740);
+$h = new Headless(Content::file(__DIR__ . '/../view.php', $state)->view, 960, 680);
 $h->frame();
 
-// 1. Workspace renders title, device badge, presets
-check($h->byText('GCamAGC HDRnet Neural Trainer') !== null, 'workspace title visible');
-check($h->byText('MPS · Apple Silicon GPU (MPS)') !== null, 'device badge visible');
+// 1. Workspace renders native navigation title, device summary, dataset & parameter sections
+check($h->byText('HDRnet Trainer') !== null, 'navigation title visible');
+check($h->byText('MPS · Apple Silicon GPU (MPS)') !== null, 'device summary visible');
 
-// 2. Preset buttons update hyperparameters
+// 2. Preset segmented picker updates hyperparameters
 $h->clickText('Fast (15)');
 $h->frame();
 same(15, $state->epochs, 'Fast preset sets 15 epochs');
@@ -48,7 +48,7 @@ same(420, $state->trainCount, 'dataset event updates train count');
 same(2, count($state->lossHistory), 'loss history recorded');
 same(1, count($state->psnrHistory), 'psnr history recorded');
 same(965840, $state->exportedBytes, 'exported FP16 bytes recorded');
-check($h->byText('29.45 dB') !== null, 'best PSNR tile updated');
+check($h->byText('29.45 dB') !== null, 'best PSNR row updated');
 check($h->byText('Open Output Folder') !== null, 'export action button appears');
 
 // 4. Switch tabs cleanly
@@ -67,6 +67,6 @@ check($h->byText('Epoch 5/80 | val_PSNR=29.45 dB') !== null, 'console displays s
 $h->clickText('Environment');
 $h->frame();
 same('env', $state->tab, 'switched to Environment tab');
-check($h->byText('One-Click Runtime Bootstrap (uv)') !== null, 'environment bootstrap card visible');
+check($h->byText('Initialize / Repair Engine') !== null, 'environment bootstrap action visible');
 
 exit(empty($GLOBALS['failures']) ? 0 : 1);

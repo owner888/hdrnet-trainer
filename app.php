@@ -13,7 +13,7 @@ $state = new TrainerState();
 
 App::setName('HDRnet Trainer');
 App::whenReady(function () use ($state): void {
-    [$w, $h] = Device::isDesktop() ? [1120, 740] : [420, 844];
+    [$w, $h] = Device::isDesktop() ? [960, 680] : [420, 844];
     $state->window = new Window(new WindowOptions(
         title: 'HDRnet Trainer',
         width: $w,
