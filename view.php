@@ -242,4 +242,4 @@ return fn() => TabView(selection: $this->tab)(
     Tab('Previews', systemImage: 'photo.stack', value: 'previews')($previewsTab()),
     Tab('Console', systemImage: 'terminal', value: 'console')($consoleTab())->badge(count($this->logs)),
     Tab('Environment', systemImage: 'cpu', value: 'env')($envTab()),
-)->tabViewStyle(TabViewStyle::sidebarAdaptable);
+)->tabViewStyle(TabViewStyle::sidebarAdaptable)->toast($this->consoleToast);

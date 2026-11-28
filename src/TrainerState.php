@@ -79,8 +79,8 @@ final class TrainerState
     /** @var list<list<string>> */
     private array $installQueue = [];
 
-    // Toast feedback banner
     public string $notice = '';
+    public ?string $consoleToast = null;
 
     public function __construct(private bool $persist = true)
     {
@@ -194,17 +194,21 @@ final class TrainerState
         $this->envStatus = 'Checking';
         $this->deviceName = 'Probing PyTorch backend...';
         $probeLines = [];
+        $missingPackage = null;
         try {
             StreamProcess::start(
                 [$this->resolvedPython, $script, '--probe-only'],
-                function (string $line, bool $isErr) use (&$probeLines): void {
+                function (string $line, bool $isErr) use (&$probeLines, &$missingPackage): void {
                     if (!$isErr) {
                         $probeLines[] = $line;
                     } else {
+                        if (preg_match("/^ModuleNotFoundError: No module named '(numpy|PIL|torch)'/", $line, $match)) {
+                            $missingPackage = match ($match[1]) { 'numpy' => 'NumPy', 'PIL' => 'Pillow', 'torch' => 'PyTorch' };
+                        }
                         $this->appendLog($line, true);
                     }
                 },
-                function (int $code) use (&$probeLines): void {
+                function (int $code) use (&$probeLines, &$missingPackage): void {
                     if ($code === 0) {
                         foreach (array_reverse($probeLines) as $ln) {
                             $json = json_decode($ln, true);
@@ -220,12 +224,14 @@ final class TrainerState
                             }
                         }
                     }
-                    $this->envStatus = 'NeedsSetup';
+                    $this->envStatus = $missingPackage !== null ? 'NeedsSetup' : 'Error';
                     $this->deviceType = 'unknown';
-                    $this->deviceName = 'PyTorch not installed in selected Python';
+                    $this->deviceName = $missingPackage !== null ? "$missingPackage is missing from the selected Python" : 'Could not check the training engine';
                     $this->pythonVersion = '-';
                     $this->torchVersion = '-';
-                    $this->statusText = 'PyTorch is missing. Click Initialize Engine in the Environment tab.';
+                    $this->statusText = $missingPackage !== null
+                        ? 'Open Environment and choose Initialize / Repair Engine.'
+                        : 'Check Console for details.';
                 },
                 env: ['PYTHONUNBUFFERED' => '1'],
             );
@@ -638,8 +644,13 @@ final class TrainerState
             return;
         }
         $text = implode("\n", array_map(static fn(array $l): string => $l['text'], $this->logs));
-        Clipboard::writeText($text);
-        $this->notice = 'Copied console log to clipboard.';
+        try {
+            Clipboard::writeText($text);
+            $this->consoleToast = 'Logs copied to clipboard.';
+        } catch (Throwable $e) {
+            $this->appendLog('Clipboard: ' . $e->getMessage(), true);
+            $this->consoleToast = 'Could not copy logs.';
+        }
     }
 
     public function clearLogs(): void
