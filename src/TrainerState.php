@@ -638,14 +638,6 @@ final class TrainerState
         }
     }
 
-    public function copyBinPath(): void
-    {
-        if ($this->exportedBin === '' || !App::running()) {
-            return;
-        }
-        Clipboard::writeText($this->exportedBin);
-        $this->notice = 'Copied .bin path to clipboard.';
-    }
 
     public function copyLogs(): void
     {

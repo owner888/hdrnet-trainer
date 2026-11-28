@@ -137,12 +137,6 @@ $workspaceTab = fn() => Form()(
                 sprintf('Neutral Gray (%.1fx)', $g['hdr_ratio']),
                 sprintf('mean %.3f · cast %.4f', $g['mean_out'], $g['chroma_cast']),
             ), $this->grayChecks),
-            $this->exportedBin !== ''
-                ? HStack(spacing: 10)(
-                    Button('Copy .bin Path', action: fn() => $this->copyBinPath()),
-                    Button('Open Output Folder', action: fn() => $this->openOutputFolder())->buttonStyle(ButtonStyle::borderedProminent),
-                )
-                : null,
         )
         : null,
 )

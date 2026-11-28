@@ -51,7 +51,7 @@ same(2, count($state->lossHistory), 'loss history recorded');
 same(1, count($state->psnrHistory), 'psnr history recorded');
 same(965840, $state->exportedBytes, 'exported FP16 bytes recorded');
 check($h->byText('29.45 dB') !== null, 'best PSNR row updated');
-check($h->byText('Open Output Folder') !== null, 'export action button appears');
+check($h->byText('Reveal Model') !== null, 'export action button appears');
 
 // 4. Switch tabs cleanly
 $h->clickText('Previews');
